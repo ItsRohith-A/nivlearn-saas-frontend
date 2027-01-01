@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import React from 'react';
-import { getCategories } from '@/services/catalog.service';
+import { getCategories, getCourseLinks } from '@/services/catalog.service';
 import NavbarClient from './NavbarClient';
 import { Category } from './types';
 
@@ -11,7 +11,8 @@ interface NavBarProps {
 }
 
 export default async function NavBar(props: NavBarProps = {}) {
-    const categories = props.initialCategories ?? (await getCategories());
+    // The menu loads each category's courses in the browser; the directory below needs them in the HTML.
+    const [categories, courseLinks] = await Promise.all([props.initialCategories ?? getCategories(), getCourseLinks()]);
 
     return (
         <>
@@ -22,22 +23,23 @@ export default async function NavBar(props: NavBarProps = {}) {
             <nav aria-label="Course Catalog Directory" className="sr-only">
                 <h2>All Programs and Learning Paths</h2>
                 <ul>
-                    {categories.map((cat) => (
-                        <li key={cat.slug}>
-                            <Link href={`/${cat.slug}`}>{cat.name}</Link>
-                            {cat.courses && cat.courses.length > 0 && (
-                                <ul>
-                                    {cat.courses.map((course) => (
-                                        <li key={course.slug}>
-                                            <Link href={`/${course.catslug || cat.slug}/${course.slug}`}>
-                                                {course.name}
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </li>
-                    ))}
+                    {categories.map((cat) => {
+                        const courses = courseLinks.filter((course) => course.categorySlug === cat.slug);
+                        return (
+                            <li key={cat.slug}>
+                                <Link href={`/${cat.slug}`} prefetch={false}>{cat.name}</Link>
+                                {courses.length > 0 && (
+                                    <ul>
+                                        {courses.map((course) => (
+                                            <li key={course.slug}>
+                                                <Link href={`/${cat.slug}/${course.slug}`} prefetch={false}>{course.name}</Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </li>
+                        );
+                    })}
                 </ul>
             </nav>
         </>

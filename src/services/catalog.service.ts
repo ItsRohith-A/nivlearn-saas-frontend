@@ -116,6 +116,43 @@ export async function getCategories(): Promise<Category[]> {
   }
 }
 
+/** Name and URL parts of every course, for the navbar's link directory. */
+export async function getCourseLinks(): Promise<Array<{ slug: string; name: string; categorySlug: string }>> {
+  const fetchPage = async (page: number) => {
+    const res = await fetchFromBackend('/courses', {
+      queryParams: new URLSearchParams({
+        select: 'slug,course_name,course_title,category_slug,category',
+        limit: '100',
+        page: String(page),
+      }),
+      next: { revalidate: 3600, tags: ['courses'] },
+    });
+    return res.ok ? res.json() : null;
+  };
+
+  try {
+    const first = await fetchPage(1);
+    const pages = Number(first?.meta?.pages) || 1;
+    const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) => fetchPage(i + 2)));
+    const courses: Array<{
+      slug?: string;
+      course_name?: string;
+      course_title?: string;
+      category_slug?: string;
+      category?: { slug?: string };
+    }> = [first, ...rest].flatMap((json) => (Array.isArray(json?.data) ? json.data : []));
+
+    return courses.flatMap((course) => {
+      const categorySlug = course.category?.slug || course.category_slug;
+      if (!course.slug || !categorySlug) return [];
+      return [{ slug: course.slug, name: course.course_name || course.course_title || course.slug, categorySlug }];
+    });
+  } catch (error) {
+    console.error('[catalog.service] Error in getCourseLinks:', error);
+    return [];
+  }
+}
+
 /**
  * Extract distinct course options for form dropdown selectors via SSR.
  */

@@ -1,6 +1,7 @@
 import CtaBanner from '@/components/ui/CtaBanner';
 import PageHero from '@/components/ui/PageHero';
 import Section from '@/components/ui/Section';
+import AllArticles from './AllArticles';
 import BlogExplorer from './BlogExplorer';
 import { BLOG_HERO } from './data';
 import type { BlogCategory, BlogList } from './types';
@@ -14,6 +15,7 @@ export default function BlogHome({ categories, initial }: { categories: BlogCate
 
       <Section>
         <BlogExplorer eyebrow="Blogs" title="Explore by Category" categories={categories} initial={initial} />
+        <AllArticles />
       </Section>
 
       <Section tone="muted">
